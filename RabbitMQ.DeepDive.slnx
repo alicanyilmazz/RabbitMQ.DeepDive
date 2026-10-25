@@ -1,1 +1,7 @@
-<Solution />
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RabbitMQ.DeepDive.Consumer/RabbitMQ.DeepDive.Consumer.csproj" />
+    <Project Path="src/RabbitMQ.DeepDive.Infrastructure/RabbitMQ.DeepDive.Infrastructure.csproj" />
+    <Project Path="src/RabbitMQ.DeepDive.Producer/RabbitMQ.DeepDive.Producer.csproj" />
+  </Folder>
+</Solution>
