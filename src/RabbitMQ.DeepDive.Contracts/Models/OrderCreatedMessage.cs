@@ -1,4 +1,4 @@
-﻿namespace RabbitMQ.DeepDive.Producer.Models;
+﻿namespace RabbitMQ.DeepDive.Contracts.Models;
 
 public sealed record OrderCreatedMessage(
     int OrderId,

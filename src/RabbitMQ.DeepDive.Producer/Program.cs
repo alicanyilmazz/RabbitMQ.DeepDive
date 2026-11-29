@@ -6,7 +6,7 @@ using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 using RabbitMQ.DeepDive.Producer.Configuration;
 using System.Text.Json;
 using RabbitMQ.Client;
-using RabbitMQ.DeepDive.Producer.Models;
+using RabbitMQ.DeepDive.Contracts.Models;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 

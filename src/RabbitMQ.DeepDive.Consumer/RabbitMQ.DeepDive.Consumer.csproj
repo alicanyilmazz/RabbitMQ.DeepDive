@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RabbitMQ.DeepDive.Infrastructure\RabbitMQ.DeepDive.Infrastructure.csproj" />
+    <ProjectReference Include="..\RabbitMQ.DeepDive.Contracts\RabbitMQ.DeepDive.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\RabbitMQ.DeepDive.Contracts\RabbitMQ.DeepDive.Contracts.csproj" />
     <ProjectReference Include="..\RabbitMQ.DeepDive.Infrastructure\RabbitMQ.DeepDive.Infrastructure.csproj" />
   </ItemGroup>
 
