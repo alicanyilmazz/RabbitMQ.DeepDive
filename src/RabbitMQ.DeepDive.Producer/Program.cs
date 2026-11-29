@@ -4,6 +4,9 @@ using Microsoft.Extensions.Options;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
 using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 using RabbitMQ.DeepDive.Producer.Configuration;
+using System.Text.Json;
+using RabbitMQ.Client;
+using RabbitMQ.DeepDive.Producer.Models;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
@@ -34,16 +37,42 @@ try
 
     Console.WriteLine($"Channel IsOpen: {channel.IsOpen}");
 
-    var queue = await channel.QueueDeclareAsync(
-        queue: options.QueueName,
-        durable: true,
-        exclusive: false,
-        autoDelete: false,
-        arguments: null);
+    var queue = await channel.QueueDeclareAsync(queue: options.QueueName, durable: true, exclusive: false, autoDelete: false, arguments: null);
+
+    var order = new OrderCreatedMessage(OrderId: 1001, CustomerId: "CUST001", Amount: 250.75m, Currency: "TRY", CreatedAt: DateTimeOffset.UtcNow);
+
+    byte[] body = JsonSerializer.SerializeToUtf8Bytes(order);
+
+    var properties = new BasicProperties
+    {
+        ContentType = "application/json",
+        ContentEncoding = "utf-8",
+        DeliveryMode = DeliveryModes.Persistent,
+        MessageId = Guid.NewGuid().ToString("N"),
+        Type = nameof(OrderCreatedMessage)
+    };
+
+    await channel.BasicPublishAsync(
+    exchange: string.Empty,
+    routingKey: options.QueueName,
+    mandatory: false,
+    basicProperties: properties,
+    body: body
+);
 
     Console.WriteLine($"Queue Created: {queue.QueueName}");
     Console.WriteLine($"Message Count: {queue.MessageCount}");
     Console.WriteLine($"Consumer Count: {queue.ConsumerCount}");
+
+    Console.WriteLine("Message published!");
+
+    Console.WriteLine($"MessageId: {properties.MessageId}");
+
+    Console.WriteLine($"Exchange: <default>");
+
+    Console.WriteLine($"RoutingKey: {options.QueueName}");
+
+    Console.WriteLine($"Message Body: {JsonSerializer.Serialize(order)}");
 
     Console.WriteLine();
     Console.WriteLine("Press ENTER to exit...");
@@ -54,3 +83,4 @@ finally
 {
     await host.StopAsync();
 }
+
