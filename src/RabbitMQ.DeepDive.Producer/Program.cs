@@ -1,15 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using RabbitMQ.DeepDive.Infrastructure.Configuration;
+using RabbitMQ.DeepDive.Infrastructure.Connections;
 using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 
-var builder = Host.CreateApplicationBuilder(
-    new HostApplicationBuilderSettings
-    {
-        Args = args,
-        ContentRootPath = AppContext.BaseDirectory
-    });
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
 builder.Services.AddRabbitMqInfrastructure(builder.Configuration);
 
@@ -17,11 +11,25 @@ using IHost host = builder.Build();
 
 await host.StartAsync();
 
-var options = host.Services.GetRequiredService<IOptions<RabbitMqOptions>>().Value;
+try
+{
+    var connectionProvider = host.Services.GetRequiredService<IRabbitMqConnectionProvider>();
 
-Console.WriteLine("RabbitMQ Configuration Loaded!");
-Console.WriteLine($"Host: {options.HostName}");
-Console.WriteLine($"Port: {options.Port}");
-Console.WriteLine($"VirtualHost: {options.VirtualHost}");
+    // First connection request
+    var connection1 = await connectionProvider.GetConnectionAsync();
 
-await host.StopAsync();
+    Console.WriteLine($"Connection IsOpen: {connection1.IsOpen}");
+
+    // Second connection request
+    var connection2 = await connectionProvider.GetConnectionAsync();
+
+    Console.WriteLine($"Same Connection Instance: {ReferenceEquals(connection1, connection2)}");
+
+    Console.WriteLine();
+    Console.WriteLine("Press ENTER to close the application...");
+    Console.ReadLine();
+}
+finally
+{
+    await host.StopAsync();
+}
