@@ -5,6 +5,7 @@ using RabbitMQ.Client;
 using RabbitMQ.DeepDive.Infrastructure.Channels;
 using RabbitMQ.DeepDive.Infrastructure.Configuration;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
+using RabbitMQ.DeepDive.Infrastructure.Monitoring;
 
 namespace RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 
@@ -37,6 +38,7 @@ public static class ServiceCollectionExtensions
             };
         });
 
+        services.AddSingleton<IRabbitMqConnectionMonitor, RabbitMqConnectionMonitor>();
         services.AddSingleton<IRabbitMqConnectionProvider, RabbitMqConnectionProvider>();
         services.AddSingleton<IRabbitMqChannelFactory, RabbitMqChannelFactory>();
 

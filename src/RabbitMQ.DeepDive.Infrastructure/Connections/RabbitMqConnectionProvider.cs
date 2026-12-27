@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
+using RabbitMQ.DeepDive.Infrastructure.Monitoring;
 
 namespace RabbitMQ.DeepDive.Infrastructure.Connections;
 
-public sealed class RabbitMqConnectionProvider
-    : IRabbitMqConnectionProvider, IAsyncDisposable
+public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IAsyncDisposable
 {
     private readonly IConnectionFactory _connectionFactory;
     private readonly ILogger<RabbitMqConnectionProvider> _logger;
@@ -13,10 +13,11 @@ public sealed class RabbitMqConnectionProvider
 
     private IConnection? _connection;
     private bool _disposed;
-
-    public RabbitMqConnectionProvider(IConnectionFactory connectionFactory, ILogger<RabbitMqConnectionProvider> logger)
+    private readonly IRabbitMqConnectionMonitor _connectionMonitor;
+    public RabbitMqConnectionProvider(IConnectionFactory connectionFactory, IRabbitMqConnectionMonitor connectionMonitor, ILogger<RabbitMqConnectionProvider> logger)
     {
         _connectionFactory = connectionFactory;
+        _connectionMonitor = connectionMonitor;
         _logger = logger;
     }
 
@@ -36,6 +37,8 @@ public sealed class RabbitMqConnectionProvider
             _logger.LogInformation("Creating RabbitMQ connection...");
 
             _connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
+
+            _connectionMonitor.Attach(_connection);
 
             _logger.LogInformation("RabbitMQ connection established successfully.");
 
@@ -67,7 +70,14 @@ public sealed class RabbitMqConnectionProvider
 
             _logger.LogInformation("Disposing RabbitMQ connection...");
 
-            await connection.DisposeAsync();
+            try
+            {
+                await connection.DisposeAsync();
+            }
+            finally
+            {
+                _connectionMonitor.Detach(connection);
+            }
 
             _logger.LogInformation("RabbitMQ connection disposed successfully.");
         }
