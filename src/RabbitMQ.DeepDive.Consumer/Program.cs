@@ -9,12 +9,7 @@ using RabbitMQ.DeepDive.Infrastructure.Connections;
 using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 using System.Text.Json;
 
-var builder = Host.CreateApplicationBuilder(
-    new HostApplicationBuilderSettings
-    {
-        Args = args,
-        ContentRootPath = AppContext.BaseDirectory
-    });
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
 // Register RabbitMQ infrastructure
 builder.Services.AddRabbitMqInfrastructure(builder.Configuration);
@@ -60,6 +55,11 @@ try
         try
         {
             // Deserialize message
+            /*
+             byte[] body = eventArgs.Body.ToArray();
+             string json = Encoding.UTF8.GetString(body);
+             var order = JsonSerializer.Deserialize<OrderCreatedMessage>(json);
+             */
             var order = JsonSerializer.Deserialize<OrderCreatedMessage>(eventArgs.Body.Span);
 
             if (order is null)
