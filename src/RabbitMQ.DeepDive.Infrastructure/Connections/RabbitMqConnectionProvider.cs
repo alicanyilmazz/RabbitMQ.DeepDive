@@ -3,7 +3,8 @@ using RabbitMQ.Client;
 
 namespace RabbitMQ.DeepDive.Infrastructure.Connections;
 
-public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IDisposable
+public sealed class RabbitMqConnectionProvider
+    : IRabbitMqConnectionProvider, IAsyncDisposable
 {
     private readonly IConnectionFactory _connectionFactory;
     private readonly ILogger<RabbitMqConnectionProvider> _logger;
@@ -11,6 +12,7 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, ID
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     private IConnection? _connection;
+    private bool _disposed;
 
     public RabbitMqConnectionProvider(IConnectionFactory connectionFactory, ILogger<RabbitMqConnectionProvider> logger)
     {
@@ -24,8 +26,12 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, ID
 
         try
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
             if (_connection is not null)
+            {
                 return _connection;
+            }
 
             _logger.LogInformation("Creating RabbitMQ connection...");
 
@@ -41,9 +47,33 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, ID
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _connection?.Dispose();
-        _semaphore.Dispose();
+        await _semaphore.WaitAsync();
+
+        try
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+
+            if (_connection is null)
+                return;
+
+            var connection = _connection;
+
+            _connection = null;
+
+            _logger.LogInformation("Disposing RabbitMQ connection...");
+
+            await connection.DisposeAsync();
+
+            _logger.LogInformation("RabbitMQ connection disposed successfully.");
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 }
