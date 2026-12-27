@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RabbitMQ.DeepDive.Infrastructure.Channels;
 using RabbitMQ.DeepDive.Infrastructure.Configuration;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
 
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddSingleton<IRabbitMqConnectionProvider, RabbitMqConnectionProvider>();
+        services.AddSingleton<IRabbitMqChannelFactory, RabbitMqChannelFactory>();
 
         return services;
     }
