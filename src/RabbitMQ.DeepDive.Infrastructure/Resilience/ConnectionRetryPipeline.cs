@@ -15,6 +15,21 @@ public sealed class ConnectionRetryPipeline
     {
         var settings = options.Value;
 
+        logger.LogInformation(
+    "RabbitMQ retry configuration | " +
+    "Enabled: {Enabled} | " +
+    "MaxRetryAttempts: {MaxRetryAttempts} | " +
+    "InitialDelay: {InitialDelay}s | " +
+    "MaxDelay: {MaxDelay}s | " +
+    "ExponentialBackoff: {ExponentialBackoff} | " +
+    "Jitter: {Jitter}",
+    settings.Enabled,
+    settings.MaxRetryAttempts,
+    settings.InitialDelaySeconds,
+    settings.MaxDelaySeconds,
+    settings.UseExponentialBackoff,
+    settings.UseJitter);
+
         var builder = new ResiliencePipelineBuilder();
 
         if (settings.Enabled)
