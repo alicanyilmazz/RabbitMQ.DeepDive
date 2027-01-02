@@ -7,6 +7,7 @@ using RabbitMQ.DeepDive.Consumer.Configuration;
 using RabbitMQ.DeepDive.Contracts.Models;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
 using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
+using RabbitMQ.DeepDive.Infrastructure.ExceptionHandling;
 using System.Text.Json;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
@@ -20,10 +21,13 @@ builder.Services.AddOptions<DefaultExchangeOptions>().Bind(builder.Configuration
 
 using IHost host = builder.Build();
 
-await host.StartAsync();
+var exceptionHandler = host.Services.GetRequiredService<IApplicationExceptionHandler>();
+
 
 try
 {
+    await host.StartAsync();
+
     // Resolve dependencies
     var connectionProvider = host.Services.GetRequiredService<IRabbitMqConnectionProvider>();
 
@@ -122,6 +126,10 @@ try
     await channel.BasicCancelAsync(consumerTag);
 
     Console.WriteLine("Consumer stopped.");
+}
+catch (Exception ex)
+{
+    Environment.ExitCode = (int)exceptionHandler.Handle(ex);
 }
 finally
 {

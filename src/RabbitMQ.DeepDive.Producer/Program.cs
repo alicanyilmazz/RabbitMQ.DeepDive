@@ -1,12 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using RabbitMQ.DeepDive.Infrastructure.Connections;
-using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
-using RabbitMQ.DeepDive.Producer.Configuration;
-using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.DeepDive.Contracts.Models;
+using RabbitMQ.DeepDive.Infrastructure.Connections;
+using RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
+using RabbitMQ.DeepDive.Infrastructure.ExceptionHandling;
+using RabbitMQ.DeepDive.Producer.Configuration;
+using System.Text.Json;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
@@ -21,10 +22,14 @@ builder.Services
 
 using IHost host = builder.Build();
 
-await host.StartAsync();
+var exceptionHandler = host.Services.GetRequiredService<IApplicationExceptionHandler>();
+
+
 
 try
 {
+    await host.StartAsync();
+
     var connectionProvider = host.Services.GetRequiredService<IRabbitMqConnectionProvider>();
 
     var options = host.Services.GetRequiredService<IOptions<DefaultExchangeOptions>>().Value;
@@ -57,8 +62,7 @@ try
     routingKey: options.QueueName,
     mandatory: false,
     basicProperties: properties,
-    body: body
-);
+    body: body);
 
     Console.WriteLine($"Queue Created: {queue.QueueName}");
     Console.WriteLine($"Message Count: {queue.MessageCount}");
@@ -78,6 +82,10 @@ try
     Console.WriteLine("Press ENTER to exit...");
 
     Console.ReadLine();
+}
+catch (Exception ex)
+{
+    Environment.ExitCode = (int)exceptionHandler.Handle(ex);
 }
 finally
 {

@@ -5,6 +5,7 @@ using RabbitMQ.Client;
 using RabbitMQ.DeepDive.Infrastructure.Channels;
 using RabbitMQ.DeepDive.Infrastructure.Configuration;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
+using RabbitMQ.DeepDive.Infrastructure.ExceptionHandling;
 using RabbitMQ.DeepDive.Infrastructure.Monitoring;
 using RabbitMQ.DeepDive.Infrastructure.Resilience;
 
@@ -46,10 +47,11 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddSingleton<ConnectionRetryPipeline>();
-        
+        services.AddSingleton<IApplicationExceptionHandler, ApplicationExceptionHandler>();
         services.AddSingleton<IRabbitMqConnectionMonitor, RabbitMqConnectionMonitor>();
         services.AddSingleton<IRabbitMqConnectionProvider, RabbitMqConnectionProvider>();
         services.AddSingleton<IRabbitMqChannelFactory, RabbitMqChannelFactory>();
+
 
         return services;
     }
