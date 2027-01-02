@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.DeepDive.Infrastructure.Resilience;
 
 namespace RabbitMQ.DeepDive.Infrastructure.Monitoring;
 
@@ -80,7 +81,9 @@ public sealed class RabbitMqConnectionMonitor : IRabbitMqConnectionMonitor
 
     private Task OnConnectionRecoveryErrorAsync(object sender, ConnectionRecoveryErrorEventArgs args)
     {
-        _logger.LogError(args.Exception, "RabbitMQ connection recovery failed.");
+        var errorReason = RabbitMqExceptionClassifier.GetErrorReason(args.Exception);
+
+        _logger.LogWarning("RabbitMQ connection recovery failed. Error: {ErrorReason}", errorReason);
 
         return Task.CompletedTask;
     }
