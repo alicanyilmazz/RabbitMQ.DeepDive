@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.DeepDive.Infrastructure.Monitoring;
+using RabbitMQ.DeepDive.Infrastructure.Resilience;
 
 namespace RabbitMQ.DeepDive.Infrastructure.Connections;
 
@@ -14,10 +15,12 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IA
     private IConnection? _connection;
     private bool _disposed;
     private readonly IRabbitMqConnectionMonitor _connectionMonitor;
-    public RabbitMqConnectionProvider(IConnectionFactory connectionFactory, IRabbitMqConnectionMonitor connectionMonitor, ILogger<RabbitMqConnectionProvider> logger)
+    private readonly ConnectionRetryPipeline _retryPipeline;
+    public RabbitMqConnectionProvider(IConnectionFactory connectionFactory, IRabbitMqConnectionMonitor connectionMonitor, ConnectionRetryPipeline retryPipeline, ILogger<RabbitMqConnectionProvider> logger)
     {
         _connectionFactory = connectionFactory;
         _connectionMonitor = connectionMonitor;
+        _retryPipeline = retryPipeline;
         _logger = logger;
     }
 
@@ -36,8 +39,8 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IA
 
             _logger.LogInformation("Creating RabbitMQ connection...");
 
-            _connection = await _connectionFactory.CreateConnectionAsync(cancellationToken);
-
+            _connection = await _retryPipeline.ExecuteAsync(token => _connectionFactory.CreateConnectionAsync(token), cancellationToken);
+            
             _connectionMonitor.Attach(_connection);
 
             _logger.LogInformation("RabbitMQ connection established successfully.");
