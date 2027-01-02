@@ -6,6 +6,7 @@ using RabbitMQ.DeepDive.Infrastructure.Channels;
 using RabbitMQ.DeepDive.Infrastructure.Configuration;
 using RabbitMQ.DeepDive.Infrastructure.Connections;
 using RabbitMQ.DeepDive.Infrastructure.Monitoring;
+using RabbitMQ.DeepDive.Infrastructure.Resilience;
 
 namespace RabbitMQ.DeepDive.Infrastructure.DependencyInjection;
 
@@ -13,13 +14,19 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddRabbitMqInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services
-            .AddOptions<RabbitMqOptions>()
+        services.AddOptions<RabbitMqOptions>()
             .Bind(configuration.GetSection(RabbitMqOptions.SectionName))
             .Validate(options => !string.IsNullOrWhiteSpace(options.HostName), "RabbitMq:HostName is required.")
             .Validate(options => options.Port is > 0 and <= 65535, "RabbitMq:Port must be between 1 and 65535.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.UserName), "RabbitMq:UserName is required.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Password), "RabbitMq:Password is required.")
+            .ValidateOnStart();
+
+        services.AddOptions<ConnectionRetryOptions>()
+            .Bind(configuration.GetSection(ConnectionRetryOptions.SectionName))
+            .Validate(options => options.MaxRetryAttempts > 0, "MaxRetryAttempts must be greater than zero.")
+            .Validate(options => options.InitialDelaySeconds > 0, "InitialDelaySeconds must be greater than zero.")
+            .Validate(options => options.MaxDelaySeconds >= options.InitialDelaySeconds, "MaxDelaySeconds must be greater than or equal to InitialDelaySeconds.")
             .ValidateOnStart();
 
         services.AddSingleton<IConnectionFactory>(serviceProvider =>
@@ -38,6 +45,8 @@ public static class ServiceCollectionExtensions
             };
         });
 
+        services.AddSingleton<ConnectionRetryPipeline>();
+        
         services.AddSingleton<IRabbitMqConnectionMonitor, RabbitMqConnectionMonitor>();
         services.AddSingleton<IRabbitMqConnectionProvider, RabbitMqConnectionProvider>();
         services.AddSingleton<IRabbitMqChannelFactory, RabbitMqChannelFactory>();
