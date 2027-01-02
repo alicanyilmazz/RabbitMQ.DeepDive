@@ -39,8 +39,25 @@ public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IA
 
             _logger.LogInformation("Creating RabbitMQ connection...");
 
-            _connection = await _retryPipeline.ExecuteAsync(token => _connectionFactory.CreateConnectionAsync(token), cancellationToken);
-            
+            try
+            {
+                _connection = await _retryPipeline.ExecuteAsync(token => _connectionFactory.CreateConnectionAsync(token), cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogInformation("RabbitMQ connection attempt cancelled.");
+
+                throw;
+            }
+            catch (Exception ex)
+            {
+                var errorReason = RabbitMqExceptionClassifier.GetErrorReason(ex);
+
+                _logger.LogError(ex, "RabbitMQ connection failed. Error: {ErrorReason}", errorReason);
+
+                throw;
+            }
+
             _connectionMonitor.Attach(_connection);
 
             _logger.LogInformation("RabbitMQ connection established successfully.");

@@ -28,14 +28,23 @@ public sealed class ConnectionRetryPipeline
                 MaxDelay = TimeSpan.FromSeconds(settings.MaxDelaySeconds),
 
                 BackoffType = settings.UseExponentialBackoff ? DelayBackoffType.Exponential : DelayBackoffType.Constant,
-                
+
                 UseJitter = settings.UseJitter,
 
                 ShouldHandle = new PredicateBuilder().Handle<Exception>(RabbitMqExceptionClassifier.IsTransient),
 
                 OnRetry = args =>
                 {
-                    logger.LogWarning(args.Outcome.Exception, "RabbitMQ connection retry {RetryAttempt}/{MaxRetryAttempts}. " + "Next attempt in {DelaySeconds:F2} seconds.", args.AttemptNumber + 1, settings.MaxRetryAttempts, args.RetryDelay.TotalSeconds);
+                    var errorReason = args.Outcome.Exception is not null ? RabbitMqExceptionClassifier.GetErrorReason(args.Outcome.Exception) : "Unknown";
+
+                    logger.LogWarning(
+                        "RabbitMQ connection retry {RetryAttempt}/{MaxRetryAttempts} " +
+                        "| Error: {ErrorReason} " +
+                        "| Delay: {DelaySeconds:F2}s",
+                        args.AttemptNumber + 1,
+                        settings.MaxRetryAttempts,
+                        errorReason,
+                        args.RetryDelay.TotalSeconds);
 
                     return default;
                 }

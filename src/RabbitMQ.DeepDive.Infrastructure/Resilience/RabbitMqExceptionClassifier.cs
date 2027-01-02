@@ -52,4 +52,23 @@ public static class RabbitMqExceptionClassifier
             _ => false
         };
     }
+    public static string GetErrorReason(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        var rootException = exception.GetBaseException();
+
+        return rootException switch
+        {
+            SocketException socketException => socketException.SocketErrorCode.ToString(),
+
+            TimeoutException => nameof(TimeoutException),
+
+            AuthenticationFailureException => nameof(AuthenticationFailureException),
+
+            OperationCanceledException => nameof(OperationCanceledException),
+
+            _ => rootException.GetType().Name
+        };
+    }
 }
