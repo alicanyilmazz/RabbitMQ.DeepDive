@@ -1,4 +1,6 @@
-﻿namespace RabbitMQ.DeepDive.Infrastructure.Configuration;
+﻿using Polly;
+
+namespace RabbitMQ.DeepDive.Infrastructure.Configuration;
 
 public sealed class ConnectionRetryOptions
 {
@@ -12,7 +14,7 @@ public sealed class ConnectionRetryOptions
 
     public int MaxDelaySeconds { get; set; } = 30;
 
-    public bool UseExponentialBackoff { get; set; } = true;
+    public DelayBackoffType BackoffType { get; set; } = DelayBackoffType.Exponential;
 
     public bool UseJitter { get; set; } = true;
 }

@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
 
         services.AddOptions<ConnectionRetryOptions>()
             .Bind(configuration.GetSection(ConnectionRetryOptions.SectionName))
+            .Validate(options => Enum.IsDefined(options.BackoffType), "BackoffType must be Constant, Linear or Exponential.")
             .Validate(options => options.MaxRetryAttempts > 0, "MaxRetryAttempts must be greater than zero.")
             .Validate(options => options.InitialDelaySeconds > 0, "InitialDelaySeconds must be greater than zero.")
             .Validate(options => options.MaxDelaySeconds >= options.InitialDelaySeconds, "MaxDelaySeconds must be greater than or equal to InitialDelaySeconds.")

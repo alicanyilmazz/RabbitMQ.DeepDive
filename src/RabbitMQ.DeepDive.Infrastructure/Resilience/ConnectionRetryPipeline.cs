@@ -16,19 +16,19 @@ public sealed class ConnectionRetryPipeline
         var settings = options.Value;
 
         logger.LogInformation(
-    "RabbitMQ retry configuration | " +
-    "Enabled: {Enabled} | " +
-    "MaxRetryAttempts: {MaxRetryAttempts} | " +
-    "InitialDelay: {InitialDelay}s | " +
-    "MaxDelay: {MaxDelay}s | " +
-    "ExponentialBackoff: {ExponentialBackoff} | " +
-    "Jitter: {Jitter}",
-    settings.Enabled,
-    settings.MaxRetryAttempts,
-    settings.InitialDelaySeconds,
-    settings.MaxDelaySeconds,
-    settings.UseExponentialBackoff,
-    settings.UseJitter);
+            "RabbitMQ retry configuration | " +
+            "Enabled: {Enabled} | " +
+            "MaxRetryAttempts: {MaxRetryAttempts} | " +
+            "InitialDelay: {InitialDelay}s | " +
+            "MaxDelay: {MaxDelay}s | " +
+            "BackoffType: {BackoffType} | " +
+            "Jitter: {Jitter}",
+            settings.Enabled,
+            settings.MaxRetryAttempts,
+            settings.InitialDelaySeconds,
+            settings.MaxDelaySeconds,
+            settings.BackoffType,
+            settings.UseJitter);
 
         var builder = new ResiliencePipelineBuilder();
 
@@ -42,7 +42,7 @@ public sealed class ConnectionRetryPipeline
 
                 MaxDelay = TimeSpan.FromSeconds(settings.MaxDelaySeconds),
 
-                BackoffType = settings.UseExponentialBackoff ? DelayBackoffType.Exponential : DelayBackoffType.Constant,
+                BackoffType = settings.BackoffType,
 
                 UseJitter = settings.UseJitter,
 
